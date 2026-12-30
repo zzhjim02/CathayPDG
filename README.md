@@ -115,7 +115,7 @@
 | ✅ **推荐 · v0.2.7 发行版** | **百度网盘**（提取码 `j9qe`）：[CathayPDG 超星PDG批量转换工具 0.2.7 发行版.zip](https://pan.baidu.com/s/1SjuMKTNBooXv25A9ymghcw?pwd=j9qe) —— 主程序 + 运行依赖（`_internal\`）+ 两个引擎 + 密码本都在里面，**解压就能用** |
 | 📦 旧版本 / 单独 exe | [GitHub Releases 页面](https://github.com/zzhjim02/CathayPDG/releases) （v0.1.9 及更早的便携包与单独 exe 都在这儿） |
 
-> 👉 **最新版（v0.2.7）发行版在上方百度网盘**（提取码 `j9qe`）：解压即用；GitHub Releases 仍保留旧版本。
+> 👉 **最新版（v0.2.7）发行版在上方百度网盘**（提取码 `j9qe`）：解压即用；[GitHub Releases 的 v0.2.7 条目](https://github.com/zzhjim02/CathayPDG/releases/tag/v0.2.7) 同样指向该链接（只提供下载入口，不上传附件），v0.2.0 及更早的便携包与单独 exe 仍在 Releases 页面。
 
 ---
 
