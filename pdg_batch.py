@@ -47,7 +47,7 @@ import pdg_core as C
 import pdg_external as X
 
 APP_TITLE = 'CathayPDG · 超星 PDG 批量转换工具'
-APP_VERSION = 'v0.1.6'
+APP_VERSION = 'v0.2.1'
 PDG2PIC = X.DEFAULT_EXE
 PW_FILE = os.path.join(HERE, 'config', 'passwords.txt')
 ARCHIVE_EXT = ('.zip', '.uvz', '.7z', '.rar', '.zipx')
@@ -650,8 +650,97 @@ def run_many(paths, out_dir=None, **kw):
     return allrecs, tot
 
 
+# --------------------------------------------------------------------------
+# 解压工作目录（workdir）管理 —— v0.2.0 新增
+#
+# v0.1.9 及以前：批量转换时解压出来的中间产物放在 <系统临时目录>\pdgu_xxxxxxxx，
+# 用完从不清掉 —— 正常跑完、中途取消、崩溃退出都一样留着。攒几个月就是几十 GB
+# （本机实测 33 个目录 / 27.5 GB）。从 v0.2.0 起：
+#   ① run() 一结束（含异常、取消）就清掉「自己建的」workdir；
+#   ② 每次开跑前顺手清掉 3 天前属于自己的旧 pdgu_*；
+#   ③ 真要留着排错：设环境变量 PDG_KEEP_WORK=1（或在界面上勾选），就不删。
+# --------------------------------------------------------------------------
+WORKDIR_PREFIX = 'pdgu_'
+WORKDIR_SWEEP_DAYS = 3
+
+
+def keep_work():
+    """是否保留解压工作目录（排错用）。默认：不保留。"""
+    return os.environ.get('PDG_KEEP_WORK', '').strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def default_workdir(root):
+    """和 v0.1.9 完全一致的命名规则：<临时目录>\\pdgu_<md5(输入目录)[:8]>"""
+    import tempfile
+    return os.path.join(tempfile.gettempdir(), WORKDIR_PREFIX +
+                        hashlib.md5((root or '').encode('utf-8')).hexdigest()[:8])
+
+
+def sweep_workdirs(max_age_days=WORKDIR_SWEEP_DAYS, log=None, skip=None):
+    """清掉临时区里属于本程序、且已经过期的解压工作目录。返回清掉几个。
+
+    只认 ``pdgu_`` + 8 位十六进制这一种名字，绝不碰别的程序的目录；
+    ``skip`` 保护本次正在用的那个；删不掉（被占用）就跳过，绝不硬来。
+    """
+    import tempfile
+    base = tempfile.gettempdir()
+    try:
+        names = os.listdir(base)
+    except Exception:
+        return 0
+    now = time.time()
+    skip_abs = os.path.normcase(os.path.abspath(skip)) if skip else ''
+    n = 0
+    for nm in names:
+        if not nm.startswith(WORKDIR_PREFIX):
+            continue
+        tail = nm[len(WORKDIR_PREFIX):].lower()
+        if len(tail) != 8 or any(c not in '0123456789abcdef' for c in tail):
+            continue
+        p = os.path.join(base, nm)
+        if skip_abs and os.path.normcase(os.path.abspath(p)) == skip_abs:
+            continue
+        try:
+            if not os.path.isdir(p):
+                continue
+            if now - os.path.getmtime(p) < max_age_days * 86400:
+                continue
+            shutil.rmtree(p, ignore_errors=True)
+            if not os.path.exists(p):
+                n += 1
+        except Exception:
+            pass
+    if n and log:
+        try:
+            log('已清理 %d 个过期的解压工作目录（%s*）' % (n, WORKDIR_PREFIX))
+        except Exception:
+            pass
+    return n
+
+
 def run(root, out_dir=None, exe=PDG2PIC, archive=True, force=False, workdir=None,
         log=print, progress=None, control=None, only=None, report=True, tick=None):
+    """批量入口：无论正常结束、取消还是出错，都把自己建的临时工作目录删干净。"""
+    own = workdir is None                       # 用户自己指定的目录我们不擅自删
+    wd = workdir or default_workdir(root)
+    sweep_workdirs(log=log, skip=wd)
+    try:
+        return _run_impl(root, out_dir=out_dir, exe=exe, archive=archive, force=force,
+                         workdir=wd, log=log, progress=progress, control=control,
+                         only=only, report=report, tick=tick)
+    finally:
+        if own and not keep_work() and wd and os.path.isdir(wd):
+            try:
+                shutil.rmtree(wd, ignore_errors=True)
+                if os.path.isdir(wd):           # 个别文件被占用时兜底：至少把子目录掏空
+                    for sub in os.listdir(wd):
+                        shutil.rmtree(os.path.join(wd, sub), ignore_errors=True)
+            except Exception:
+                pass
+
+
+def _run_impl(root, out_dir=None, exe=PDG2PIC, archive=True, force=False, workdir=None,
+              log=print, progress=None, control=None, only=None, report=True, tick=None):
     """批量处理整棵目录。返回 (records, summary)。
 
     out_dir 留空（None）＝直接把成品 PDF 放回源文件夹（输入目录）本身。

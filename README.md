@@ -37,7 +37,7 @@
 ## ⚡ 30 秒上手（只看这一节就够用了）
 
 **第 1 步 · 打开**
-双击 `CathayPDG 超星PDG批量转换工具 0.2.0.exe`，一个窗口就出来了。
+双击 `CathayPDG 超星PDG批量转换工具.exe`，一个窗口就出来了。
 
 **第 2 步 · 把东西丢进去**
 两种办法，随便哪个：
@@ -79,7 +79,7 @@
 | 步骤 | 工具 | 一句话 | 版本 |
 |:---:|---|---|---|
 | ⓪ | [CathayRepair](https://github.com/zzhjim02/CathayRepair) | PDF 打不开、一翻就崩 → 先把它抢救回来 | v1.0.0 |
-| **①** | **CathayPDG（你在这里）** | 读秀 / 超星的 PDG 压缩包 → PDF | **v0.2.0** |
+| **①** | **CathayPDG（你在这里）** | 读秀 / 超星的 PDG 压缩包 → PDF | **v0.2.1** |
 | ② | [CathayOCR](https://github.com/zzhjim02/CathayOCR) | 扫描件做 OCR → 能搜索、能复制的 PDF | Lite v1.3.5 · Pro v1.4.1 |
 | ③ | [CathayRestore](https://github.com/zzhjim02/CathayRestore) | 把 OCR 出来的 TXT 写回 PDF，做成双层 | v1.0.0 |
 | ④ | [CathayExtract](https://github.com/zzhjim02/CathayExtract) | 已经是双层 PDF → 直接把文字抽成 TXT | v1.2.3 |
@@ -112,10 +112,10 @@
 
 | 你要什么 | 下哪个 |
 |---|---|
-| ✅ **推荐 · v0.2.0 完整包** | **百度网盘**（密码 2026）：[CathayPDG 0.2.0 —— 发行版 + 源码开发版 二合一](https://pan.baidu.com/s/1Il3JusvDwgK-4zpT_zyt6g?pwd=2026) —— 主程序 + 两个引擎 + 密码本都在里面，**解压就能用** |
+| ✅ **推荐 · v0.2.1 完整包** | **百度网盘**（密码 2026）：CathayPDG 0.2.1 —— 发行版 + 源码开发版 二合一（**链接待补**） —— 主程序 + 两个引擎 + 密码本都在里面，**解压就能用** |
 | 📦 旧版本 / 单独 exe | [GitHub Releases 页面](https://github.com/zzhjim02/CathayPDG/releases) （v0.1.9 及更早的便携包与单独 exe 都在这儿） |
 
-> 👉 **最新版安装包在上方百度网盘**（密码 2026），里面「发行版」可直接用、「开发版」是源码；GitHub Releases 仍保留旧版本。
+> 👉 **最新版（v0.2.1）安装包链接待补**，发布后将放在上方百度网盘（密码 2026）：里面「发行版」可直接用、「开发版」是源码；GitHub Releases 仍保留旧版本。
 
 ---
 
@@ -251,6 +251,12 @@ gui.py --check-deps                    :: 只做依赖体检
 ---
 
 ## 📝 更新日志
+
+### v0.2.1（2026-12-30）
+
+- 版本标识规范化：新增 `version.json`（`{"app": "pdg", "version": "0.2.1"}`），启动器 / 安装程序按它识别版本
+- 主程序 exe 去掉版本号命名：`CathayPDG 超星PDG批量转换工具.exe`（`程序组件\` 中的主程序副本同步改名）
+- 发布包不再附带 `开发\` 源码与构建产物目录（主程序、两个引擎、密码本、`config\` 照旧）
 
 ### v0.2.0（2026-10-06）
 

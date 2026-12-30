@@ -32,6 +32,15 @@ def _fix_stdout():
 
 _fix_stdout()
 
+# 单文件版：把解包目录固定到 <exe 同级>\runtime（见 cathay_rt.py），
+# 免得每次运行都在系统临时目录丢一份、崩溃后留下上百 MB 的孤儿目录。
+# 设环境变量 CATHAY_RUNTIME_OFF=1 可以退回系统临时目录（应急用）。
+try:
+    import cathay_rt
+    cathay_rt.ensure(name='CathayPDG')
+except Exception:
+    pass
+
 # tkinterdnd2（可选：拖放）
 try:
     from tkinterdnd2 import DND_FILES, TkinterDnD
@@ -46,7 +55,7 @@ import pdg_core as C
 import pdg_external as X
 
 APP_TITLE = 'CathayPDG · 超星 PDG 批量转换工具'
-APP_VERSION = 'v0.1.9'
+APP_VERSION = 'v0.2.1'
 SPIN = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'      # 处理中转圈的那一下，告诉用户没卡死
 COLS = [('src', '来源 / 书名', 300), ('pages', '页数', 60), ('mode', '方式', 70),
         ('ok', '结果', 60), ('secs', '耗时', 70), ('note', '备注', 420)]
@@ -75,7 +84,9 @@ def settings_path():
 
 def load_settings():
     d = {'in_dir': '', 'out_dir': '', 'pw': os.path.join(app_dir(), 'config', 'passwords.txt'),
-         'archive': True, 'force': False, 'keep_unpacked': True, 'pdg2pic': '',
+         # keep_unpacked 默认 False：转换完就清掉临时解压目录，
+         # 免得在系统临时目录里越堆越多（v0.1.9 及以前默认 True，曾堆到 27 GB）
+         'archive': True, 'force': False, 'keep_unpacked': False, 'pdg2pic': '',
          'popup_done': False}
     try:
         d.update(json.load(open(settings_path(), encoding='utf-8')))
@@ -277,7 +288,8 @@ class App:
         r.pack(fill='x', padx=4, pady=2)
         ttk.Checkbutton(r, text='处理完归档：成功的进 已处理\\，失败的进 处理失败\\', variable=self.v_archive).pack(side='left')
         ttk.Checkbutton(r, text='强制重转（忽略已有同名 PDF）', variable=self.v_force).pack(side='left', padx=10)
-        ttk.Checkbutton(r, text='保留解压目录', variable=self.v_keep).pack(side='left', padx=10)
+        ttk.Checkbutton(r, text='保留解压目录（不勾＝转换后自动清掉，不在系统临时目录堆积）',
+                        variable=self.v_keep).pack(side='left', padx=10)
         ttk.Checkbutton(r, text='转完弹窗提醒（默认不弹，只在窗口里提示 + 任务栏闪）',
                         variable=self.v_popup).pack(side='left', padx=10)
 
@@ -517,6 +529,9 @@ class App:
 
     def worker(self, inds, outd):
         try:
+            # 「保留解压目录」= 转换完不删临时工作目录（解压出来的东西就放在那里面）。
+            # 不勾的话 run() 结束就会清干净，不会再像 v0.1.9 那样在系统临时目录里堆几十 GB。
+            os.environ['PDG_KEEP_WORK'] = '1' if self.v_keep.get() else '0'
             recs, summ = B.run_many(inds, outd or None, exe=self.pdg2pic.get() or X.DEFAULT_EXE,
                                archive=self.v_archive.get(),
                                force=self.v_force.get(), log=self.log,
