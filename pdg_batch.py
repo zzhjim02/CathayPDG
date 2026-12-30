@@ -47,7 +47,7 @@ import pdg_core as C
 import pdg_external as X
 
 APP_TITLE = 'CathayPDG · 超星 PDG 批量转换工具'
-APP_VERSION = 'v0.2.1'
+APP_VERSION = 'v0.2.7'
 PDG2PIC = X.DEFAULT_EXE
 PW_FILE = os.path.join(HERE, 'config', 'passwords.txt')
 ARCHIVE_EXT = ('.zip', '.uvz', '.7z', '.rar', '.zipx')

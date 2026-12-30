@@ -97,12 +97,29 @@ def sweep(root, max_age=_MAX_AGE):
     return n
 
 
+def _is_onedir():
+    """PyInstaller 目录版（onedir）：依赖就在 exe 旁边的 _internal 目录里，随目录摆好 ——
+    不存在「解包」这一步，所以不需要把 TEMP 重定向到 runtime\，更不该重新拉起自己。
+    只有单文件版（onefile，_MEIPASS 位于系统临时目录的 _MEIxxxx 下）才走下面的重定向逻辑。"""
+    try:
+        if not getattr(sys, 'frozen', False):
+            return False
+        mei = os.path.abspath(getattr(sys, '_MEIPASS', '') or '')
+        exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+        if not mei or not exe_dir:
+            return False
+        return os.path.normcase(os.path.commonpath([mei, exe_dir])) == os.path.normcase(exe_dir)
+    except Exception:
+        return False
+
 def ensure(relaunch=True, name=None):
     """把单文件版的解包目录固定下来。返回 (root, cleaned)。
 
     需要重拉起时本函数在父进程里不会返回（拉起子进程并等它结束，然后退出）。
     """
     if not getattr(sys, 'frozen', False):        # 源码方式跑，不需要
+        return None, 0
+    if _is_onedir():                             # 目录版（onedir）：零解压，直接跑
         return None, 0
     if os.environ.get('CATHAY_RUNTIME_OFF') == '1':   # 应急开关
         return None, 0
